@@ -1,0 +1,66 @@
+---
+# tasks file for lighthouse-role
+
+---
+- name: Install EPEL repository
+  ansible.builtin.dnf:
+    name: epel-release
+    state: present
+  tags:
+    - lighthouse
+
+- name: Install Nginx, Git
+  ansible.builtin.dnf:
+    name:
+      - nginx
+      - git
+    state: present
+    update_cache: true
+  tags:
+    - lighthouse
+    - nginx
+
+- name: Create Lighthouse web root directory
+  ansible.builtin.file:
+    path: "{{ lighthouse_dir }}"
+    state: directory
+    mode: '0755'
+  tags:
+    - lighthouse
+
+- name: Clone Lighthouse repository
+  ansible.builtin.git:
+    repo: 'https://github.com/VKCOM/lighthouse.git'
+    dest: "{{ lighthouse_dir }}"
+    version: master
+    force: true
+  tags:
+    - lighthouse
+
+- name: Set correct permissions and owner for Nginx
+  ansible.builtin.file:
+    path: "{{ lighthouse_dir }}"
+    state: directory
+    recurse: true
+    mode: '0755'
+  tags:
+    - lighthouse
+
+- name: Configure Nginx for Lighthouse
+  ansible.builtin.template:
+    src: lighthouse.conf.j2
+    dest: /etc/nginx/conf.d/lighthouse.conf
+    mode: '0644'
+  notify: Restart Nginx
+  tags:
+    - lighthouse
+    - nginx
+
+- name: Ensure Nginx is running and enabled
+  ansible.builtin.systemd:
+    name: nginx
+    state: started
+    enabled: true
+  tags:
+    - lighthouse
+    - nginx
